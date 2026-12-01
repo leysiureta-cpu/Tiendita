@@ -1,0 +1,601 @@
+{
+  "info": {
+    "_postman_id": "c77f8de8-d824-4c65-9ab5-a8198f8a4bb2",
+    "name": "Mini Súper API",
+    "description": "40 endpoints declarados en routes/api.php. Sanctum autentica mediante sesión/cookie, no Bearer. Ejecuta primero Autenticación > Preparar CSRF y luego Iniciar sesión. Completa variables e IDs con datos de prueba antes de ejecutar solicitudes mutables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.add({ key: 'Accept', value: 'application/json' });",
+          "pm.request.headers.add({ key: 'Origin', value: pm.environment.get('frontend_origin') || 'http://localhost:5173' });",
+          "if (!['GET', 'HEAD', 'OPTIONS'].includes(pm.request.method)) {",
+          "  const csrfToken = pm.environment.get('csrf_token');",
+          "  if (!csrfToken) { throw new Error('Ejecuta Autenticación > Preparar CSRF antes de enviar cambios.'); }",
+          "  pm.request.headers.add({ key: 'X-XSRF-TOKEN', value: csrfToken });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Preparar CSRF (auxiliar Sanctum)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sanctum/csrf-cookie",
+            "description": "Ruta real de Sanctum usada para obtener XSRF-TOKEN y la cookie de sesión. El cookie jar de Postman conserva laravel_session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const encodedToken = pm.cookies.get('XSRF-TOKEN');",
+                  "if (!encodedToken) { throw new Error('No se recibió XSRF-TOKEN. Comprueba base_url, frontend_origin y cookies.'); }",
+                  "pm.environment.set('csrf_token', decodeURIComponent(encodedToken));",
+                  "pm.test('CSRF preparado', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana López\",\n  \"correo\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\",\n  \"account_type\": \"employee\",\n  \"admin_registration_code\": \"{{admin_registration_code}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/register",
+            "description": "Público. Respuesta 201: {\"user\":{\"id\":12,\"username\":\"Ana López\",\"email\":\"ana@example.com\",\"role\":\"cashier\",\"roleName\":\"Cajero\",\"active\":true,\"registeredAt\":\"...\",\"preferences\":null}}. Para Administrador cambia account_type y proporciona el código configurado en Laravel."
+          }
+        },
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"remember\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/login",
+            "description": "Público. Crea la sesión Laravel; respuesta 200 {\"user\":{...}}. Cuenta inactiva o credenciales inválidas: 401."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recuperación de contraseña",
+      "item": [
+        {
+          "name": "Solicitar enlace",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/password/forgot",
+            "description": "Público. Devuelve un mensaje genérico para no revelar si el correo está registrado. El enlace real requiere SMTP/correo configurado."
+          }
+        },
+        {
+          "name": "Restablecer contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\",\n  \"token\": \"{{reset_token}}\",\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/password/reset",
+            "description": "Público. Respuesta correcta: {\"message\":\"La contraseña se cambió correctamente.\"}. Token inválido/vencido o validación fallida: 422."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios y empleados",
+      "item": [
+        {
+          "name": "Contar usuarios (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/count",
+            "description": "Solo Administrador. Respuesta: {\"count\":12}."
+          }
+        },
+        {
+          "name": "Listar roles (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/admin/roles",
+            "description": "Solo Administrador. Respuesta: {\"data\":[{\"id\":1,\"nombre\":\"Administrador\",\"descripcion\":\"...\"}]}."
+          }
+        },
+        {
+          "name": "Listar usuarios (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/admin/users",
+            "description": "Solo Administrador. Respuesta data con id, name, email, roleId, roleName y active."
+          }
+        },
+        {
+          "name": "Crear usuario (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana López\",\n  \"email\": \"ana@example.com\",\n  \"password\": \"PruebaSegura1!\",\n  \"password_confirmation\": \"PruebaSegura1!\",\n  \"roleId\": 2,\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/admin/users",
+            "description": "Solo Administrador. Respuesta 201: {\"data\":{\"id\":12,\"name\":\"Ana López\",\"email\":\"ana@example.com\",\"roleId\":2,\"roleName\":\"Cajero\",\"active\":true}}."
+          }
+        },
+        {
+          "name": "Actualizar usuario (Administrador)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana López\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/admin/users/{{user_id}}",
+            "description": "Solo Administrador. JSON parcial name, email, password + password_confirmation, roleId, active. Respuesta {\"data\":{...usuario}}. Protege al último Administrador activo y la propia cuenta."
+          }
+        },
+        {
+          "name": "Listar/buscar empleados (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/admin/employees?search={{search}}",
+            "description": "Solo Administrador. search opcional. Respuesta data con id, name, email, roleName, active, registeredAt."
+          }
+        },
+        {
+          "name": "Crear empleado Cajero (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Luis Pérez\",\n  \"email\": \"luis@example.com\",\n  \"password\": \"PruebaSegura1!\",\n  \"password_confirmation\": \"PruebaSegura1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/admin/employees",
+            "description": "Solo Administrador. Crea siempre rol Cajero. Respuesta 201: {\"data\":{\"id\":13,\"name\":\"Luis Pérez\",\"email\":\"luis@example.com\",\"roleName\":\"Cajero\",\"active\":true,\"registeredAt\":\"...\"}}."
+          }
+        },
+        {
+          "name": "Consultar empleado (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/admin/employees/{{employee_id}}",
+            "description": "Solo Administrador. Respuesta {\"data\":{...empleado}}; no Cajero: 404."
+          }
+        },
+        {
+          "name": "Actualizar empleado (Administrador)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Luis Pérez\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/admin/employees/{{employee_id}}",
+            "description": "Solo Administrador. JSON parcial name, email y/o active; rol y password no son modificables aquí. Respuesta {\"data\":{...empleado}}."
+          }
+        },
+        {
+          "name": "Restablecer contraseña de empleado (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/admin/employees/{{employee_id}}/password",
+            "description": "Solo Administrador. Respuesta: {\"message\":\"La contraseña del empleado se restableció correctamente.\"}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Listar/buscar productos",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/products?search={{search}}",
+            "description": "Administrador y Cajero. search opcional; solo productos activos. Respuesta data con id, name, category, categoryId, price, stock."
+          }
+        },
+        {
+          "name": "Crear producto (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Leche entera\",\n  \"categoryId\": {{category_id}},\n  \"price\": 25.5,\n  \"stock\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/products",
+            "description": "Solo Administrador. name único, categoryId existente, price > 0 con máximo 2 decimales, stock entero >= 0. Respuesta 201 {\"data\":{...producto}}; stock inicial crea movimiento."
+          }
+        },
+        {
+          "name": "Actualizar producto (Administrador)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Leche entera\",\n  \"categoryId\": {{category_id}},\n  \"price\": 25.5,\n  \"stock\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/products/{{product_id}}",
+            "description": "Solo Administrador. Mismos campos que crear; cambio de stock genera movimiento. Respuesta {\"data\":{...producto}}."
+          }
+        },
+        {
+          "name": "Eliminar producto (Administrador)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/products/{{product_id}}",
+            "description": "Solo Administrador. Respuesta 204 vacía; 409 si hay movimientos o detalles de venta asociados."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "item": [
+        {
+          "name": "Listar categorías",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/categories",
+            "description": "Administrador y Cajero. Respuesta data con id, name y description."
+          }
+        },
+        {
+          "name": "Crear categoría (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lácteos\",\n  \"description\": \"Productos refrigerados\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/categories",
+            "description": "Solo Administrador. name único; description opcional, máximo 5000 caracteres. Respuesta 201 {\"data\":{\"id\":2,\"name\":\"Lácteos\",\"description\":\"Productos refrigerados\"}}."
+          }
+        },
+        {
+          "name": "Actualizar categoría (Administrador)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lácteos\",\n  \"description\": \"Productos refrigerados\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/categories/{{category_id}}",
+            "description": "Solo Administrador. Respuesta {\"data\":{...categoría}}."
+          }
+        },
+        {
+          "name": "Eliminar categoría (Administrador)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/categories/{{category_id}}",
+            "description": "Solo Administrador. Respuesta 204 vacía; conflicto 409 si tiene productos."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventario",
+      "item": [
+        {
+          "name": "Consultar inventario",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/inventory",
+            "description": "Administrador y Cajero. Respuesta data con id, name, category, categoryId, price, stock, active e inventoryStatus."
+          }
+        },
+        {
+          "name": "Consultar movimientos (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/inventory/movements?page=1&perPage=15",
+            "description": "Solo Administrador. page opcional; perPage de 1 a 100 (default 15). Respuesta data y meta {currentPage,lastPage,total}."
+          }
+        },
+        {
+          "name": "Registrar movimiento (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operationId\": \"{{$guid}}\",\n  \"productId\": {{product_id}},\n  \"type\": \"entrada\",\n  \"quantity\": 5,\n  \"reason\": \"Reposición de prueba\",\n  \"movementAt\": \"2026-11-30T10:30:00-07:00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/inventory/movements",
+            "description": "Solo Administrador. UUID, productId existente, type entrada/salida, quantity >= 1, reason y movementAt requeridos. Respuesta 201 data con previousStock/newStock. Repetir solicitud idéntica es idempotente."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ventas",
+      "item": [
+        {
+          "name": "Listar ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/sales",
+            "description": "Administrador ve todas; Cajero solo propias. Respuesta data con items, subtotal, discount, total, paymentMethod, amountReceived y change."
+          }
+        },
+        {
+          "name": "Registrar venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operationId\": \"{{$guid}}\",\n  \"items\": [\n    { \"productId\": {{product_id}}, \"quantity\": 2 }\n  ],\n  \"discount\": 0,\n  \"paymentMethod\": \"efectivo\",\n  \"amountReceived\": 60\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/sales",
+            "description": "Administrador y Cajero. Respuesta 201 {\"data\":{...venta,\"items\":[...]}}. Efectivo requiere amountReceived; tarjeta/transferencia requieren paymentConfirmed:true. No procesa pagos bancarios."
+          }
+        },
+        {
+          "name": "Consultar venta por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/sales/{{sale_id}}",
+            "description": "Administrador puede ver cualquiera; Cajero solo su venta. Respuesta {\"data\":{...venta,\"items\":[...]}}; venta ajena 403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "item": [
+        {
+          "name": "Reporte de ventas (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/reports/sales?start_date={{start_date}}&end_date={{end_date}}",
+            "description": "Solo Administrador. Fechas obligatorias YYYY-MM-DD. Respuesta summary: rows, categories, dailySales, hourlySales, paymentMethods, units, revenue, sales, averageTicket, incompleteSales."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Configuración de la tienda",
+      "item": [
+        {
+          "name": "Consultar configuración",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/store-settings",
+            "description": "Administrador y Cajero. Respuesta data con storeName, address, phone, email, coordinates, logoUrl y ticketMessage."
+          }
+        },
+        {
+          "name": "Guardar configuración (Administrador)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "storeName", "value": "Mini Súper", "type": "text" },
+                { "key": "address", "value": "Calle de prueba 123", "type": "text" },
+                { "key": "phone", "value": "5551234567", "type": "text" },
+                { "key": "email", "value": "tienda@example.com", "type": "text" },
+                { "key": "ticketMessage", "value": "Gracias por su compra", "type": "text" },
+                { "key": "latitude", "value": "", "type": "text" },
+                { "key": "longitude", "value": "", "type": "text" },
+                { "key": "logo", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/store-settings",
+            "description": "Solo Administrador. multipart/form-data; storeName requerido, coordenadas juntas y logo opcional (JPEG/PNG/WebP hasta 2 MB). Respuesta {\"data\":{...configuración}}."
+          }
+        },
+        {
+          "name": "Buscar dirección por coordenadas (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 24.8091,\n  \"longitude\": -107.394\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/store-settings/reverse-geocode",
+            "description": "Solo Administrador. Coordenadas dentro de latitud -90..90 y longitud -180..180. Respuesta data {found,address,components}; error de servicio 503; límite 10/min."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil y preferencias",
+      "item": [
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/logout",
+            "description": "Administrador y Cajero autenticados. Invalida sesión. Respuesta HTTP 200 con []."
+          }
+        },
+        {
+          "name": "Consultar usuario actual",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/user",
+            "description": "Administrador y Cajero autenticados. Respuesta {\"user\":{\"id\":12,\"username\":\"Ana López\",\"email\":\"ana@example.com\",\"role\":\"cashier\",\"roleName\":\"Cajero\",\"active\":true,\"registeredAt\":\"...\",\"preferences\":null}}."
+          }
+        },
+        {
+          "name": "Actualizar nombre propio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Ana López\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/profile",
+            "description": "Administrador y Cajero autenticados. JSON username. Respuesta {\"user\":{...}}."
+          }
+        },
+        {
+          "name": "Cambiar contraseña propia",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{password}}\",\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/profile/password",
+            "description": "Administrador y Cajero autenticados. Requiere contraseña actual. Respuesta {\"message\":\"La contraseña se cambió correctamente.\"}."
+          }
+        },
+        {
+          "name": "Actualizar preferencias",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"dark\",\n  \"palette\": \"blue\",\n  \"photoCrop\": { \"x\": 0, \"y\": 0, \"zoom\": 1.4 }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/profile/preferences",
+            "description": "Administrador y Cajero autenticados. Preferencias parciales; respuesta {\"preferences\":{\"theme\":\"dark\",\"palette\":\"blue\",\"profilePhoto\":null,\"photoCrop\":{\"x\":0,\"y\":0,\"zoom\":1.4}}}."
+          }
+        },
+        {
+          "name": "Subir foto y preferencias",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "theme", "value": "dark", "type": "text" },
+                { "key": "palette", "value": "blue", "type": "text" },
+                { "key": "photoCrop", "value": "{\"x\":0,\"y\":0,\"zoom\":1}", "type": "text" },
+                { "key": "photo", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/profile/preferences",
+            "description": "Administrador y Cajero autenticados. multipart/form-data; foto JPEG/PNG/WebP máximo 256 KB. Respuesta {\"preferences\":{...}}."
+          }
+        },
+        {
+          "name": "Eliminar foto de perfil",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/profile/photo",
+            "description": "Administrador y Cajero autenticados. Devuelve preferencias con profilePhoto y photoCrop en null."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Consultar dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/dashboard",
+            "description": "Administrador y Cajero. Respuesta products, inventory, salesToday, revenueToday y bestSellers; userCount solo para Administrador."
+          }
+        }
+      ]
+    }
+  ]
+}
