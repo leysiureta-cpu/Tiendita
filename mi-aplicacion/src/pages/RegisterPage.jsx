@@ -1,6 +1,6 @@
 import { LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import AuthInput from '../components/AuthInput.jsx'
 import MiniSuperLogo from '../components/MiniSuperLogo.jsx'
 import useAuth from '../hooks/useAuth.js'
@@ -16,7 +16,11 @@ const emptyForm = {
 
 function RegisterPage() {
   const { authError, authLoading, register, user } = useAuth()
-  const [form, setForm] = useState(emptyForm)
+  const location = useLocation()
+  const [form, setForm] = useState(() => ({
+    ...emptyForm,
+    email: typeof location.state?.email === 'string' ? location.state.email : '',
+  }))
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -167,7 +171,8 @@ function RegisterPage() {
           </button>
         </form>
         <p className="auth-switch">
-          ¿Ya tienes una cuenta? <Link to="/login">Iniciar sesión</Link>
+          ¿Ya tienes una cuenta?{' '}
+          <Link state={{ email: form.email.trim() }} to="/login">Iniciar sesión</Link>
         </p>
       </section>
     </main>

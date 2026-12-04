@@ -17,6 +17,7 @@ import ProfileAvatar from './components/ProfileAvatar.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import InventoryPage from './pages/InventoryPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx'
 import MainMenuPage from './pages/MainMenuPage.jsx'
 import ProductDetailsPage from './pages/ProductDetailsPage.jsx'
 import ProductsPage from './pages/ProductsPage.jsx'
@@ -24,6 +25,7 @@ import CategoriesPage from './pages/CategoriesPage.jsx'
 import EmployeesPage from './pages/EmployeesPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import RegisterProductPage from './pages/RegisterProductPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import SalesPage from './pages/SalesPage.jsx'
@@ -40,7 +42,7 @@ const mainNavigation = [
   { path: '/productos', label: 'Productos', icon: PackagePlus },
   { path: '/inventario', label: 'Inventario', icon: Boxes },
   { path: '/reportes', label: 'Reporte', icon: BarChart3 },
-  { path: '/perfil', label: 'Perfil', icon: UserRound },
+  { path: '/perfil', label: 'Mi cuenta', icon: UserRound },
   { path: '/configuracion', label: 'Configuración', icon: Settings },
 ]
 
@@ -126,14 +128,18 @@ function SectionApp() {
         </nav>
 
         <div className="sidebar-account">
-          <div className="sidebar-account-identity">
+          <Link
+            aria-label={`Mi cuenta de ${user.username}`}
+            className="sidebar-account-identity"
+            to="/perfil"
+          >
             <ProfileAvatar
               className="sidebar-account-avatar"
               photo={user.preferences?.profilePhoto}
               username={user.username}
             />
             <strong>{user.username}</strong>
-          </div>
+          </Link>
           <span>{getRoleLabel(user)}</span>
           <Link
             aria-label="Cerrar sesión"
@@ -241,6 +247,8 @@ function App() {
         <Routes>
           <Route path="/" element={<WelcomeRoute />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
+          <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
           <Route path="/registro" element={<RegisterPage />} />
           <Route path="/menu" element={<ProtectedMenuPage />} />
           <Route path="/*" element={<ProtectedSectionApp />} />

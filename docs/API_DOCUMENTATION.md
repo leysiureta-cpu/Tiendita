@@ -1,5 +1,9 @@
 # Mini Súper API — documentación para Postman
 
+Para consultar la matriz completa en formato **Método HTTP, Endpoint, URL de
+destino y Descripción**, incluida la configuración local y la disponibilidad
+de producción, revisa [api-endpoints.md](./api-endpoints.md).
+
 ## Alcance
 
 Esta guía se basa en las 40 rutas declaradas en `backend/routes/api.php`, los

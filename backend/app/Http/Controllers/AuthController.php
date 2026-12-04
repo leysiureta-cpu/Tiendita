@@ -37,6 +37,8 @@ class AuthController extends Controller
                 'string',
                 'max:255',
             ],
+        ], [
+            'correo.unique' => 'No se pudo completar el registro. Revisa los datos e inténtalo nuevamente.',
         ]);
 
         $roleName = 'Cajero';
@@ -88,13 +90,14 @@ class AuthController extends Controller
         $validated = $request->validate([
             'correo' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
 
         $authenticated = Auth::guard('web')->attempt([
             'correo' => $validated['correo'],
             'password' => $validated['password'],
             'estado' => true,
-        ]);
+        ], $validated['remember'] ?? false);
 
         if (! $authenticated) {
             return response()->json([
@@ -142,6 +145,23 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => $this->userData($user->fresh('rol')),
+        ]);
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            'user_id' => ['prohibited'],
+        ]);
+
+        $request->user()->forceFill([
+            'password' => $validated['password'],
+        ])->save();
+
+        return response()->json([
+            'message' => 'La contraseña se cambió correctamente.',
         ]);
     }
 
@@ -268,6 +288,8 @@ class AuthController extends Controller
             'email' => $user->correo,
             'role' => $roleName === 'Administrador' ? 'admin' : 'cashier',
             'roleName' => $roleName,
+            'active' => $user->estado,
+            'registeredAt' => $user->created_at?->toISOString(),
             'preferences' => $this->preferencesData($user),
         ];
     }

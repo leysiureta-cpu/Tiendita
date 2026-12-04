@@ -58,7 +58,12 @@ class AuthenticationTest extends TestCase
         ];
 
         $this->postJson('/api/register', $data)->assertCreated();
-        $this->postJson('/api/register', $data)->assertUnprocessable();
+        $this->postJson('/api/register', $data)
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.correo.0',
+                'No se pudo completar el registro. Revisa los datos e inténtalo nuevamente.',
+            );
 
         $this->assertDatabaseCount('usuarios', 1);
     }
@@ -107,6 +112,75 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/logout')->assertOk();
         Auth::forgetGuards();
         $this->getJson('/api/user')->assertUnauthorized();
+    }
+
+    public function test_login_remember_uses_laravel_remember_token_without_exposing_it(): void
+    {
+        $user = $this->createUser('Cajero', 'recordar@example.test');
+
+        $response = $this->postJson('/api/login', [
+            'correo' => $user->correo,
+            'password' => 'una-clave-segura',
+            'remember' => true,
+        ])->assertOk()
+            ->assertJsonMissingPath('user.password')
+            ->assertJsonMissingPath('user.remember_token');
+
+        $recallerCookie = collect($response->headers->getCookies())
+            ->first(fn ($cookie) => $cookie->getName() === Auth::guard('web')->getRecallerName());
+        $this->assertNotNull($recallerCookie);
+        $this->assertTrue($recallerCookie->isHttpOnly());
+        $this->assertNotEmpty($user->fresh()->getRememberToken());
+    }
+
+    public function test_profile_password_change_requires_the_current_password_and_updates_only_self(): void
+    {
+        $user = $this->createUser('Cajero', 'cuenta@example.test');
+        $otherUser = $this->createUser('Administrador', 'admin@example.test');
+        $this->actingAs($user);
+
+        $this->patchJson('/api/profile/password', [
+            'current_password' => 'incorrecta',
+            'password' => 'Nueva-Clave1!',
+            'password_confirmation' => 'Nueva-Clave1!',
+        ])->assertUnprocessable();
+
+        $this->patchJson('/api/profile/password', [
+            'current_password' => 'una-clave-segura',
+            'password' => 'Nueva-Clave1!',
+            'password_confirmation' => 'Nueva-Clave1!',
+            'user_id' => $otherUser->id,
+        ])->assertUnprocessable();
+
+        $this->patchJson('/api/profile/password', [
+            'current_password' => 'una-clave-segura',
+            'password' => 'Nueva-Clave1!',
+            'password_confirmation' => 'Nueva-Clave1!',
+        ])->assertOk()
+            ->assertJsonPath('message', 'La contraseña se cambió correctamente.');
+
+        $this->assertTrue(Hash::check('Nueva-Clave1!', $user->fresh()->password));
+        $this->assertTrue(Hash::check('una-clave-segura', $otherUser->fresh()->password));
+    }
+
+    public function test_profile_endpoint_is_protected_and_exposes_only_safe_account_details(): void
+    {
+        $this->getJson('/api/user')->assertUnauthorized();
+        $this->patchJson('/api/profile')->assertUnauthorized();
+        $this->patchJson('/api/profile/password')->assertUnauthorized();
+
+        $user = $this->createUser('Cajero', 'cuenta@example.test');
+        $this->actingAs($user);
+
+        $this->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('user.username', $user->nombre)
+            ->assertJsonPath('user.email', $user->correo)
+            ->assertJsonPath('user.roleName', 'Cajero')
+            ->assertJsonPath('user.active', true)
+            ->assertJsonPath('user.registeredAt', $user->created_at->toISOString())
+            ->assertJsonMissingPath('user.password')
+            ->assertJsonMissingPath('user.remember_token');
     }
 
     public function test_admin_registration_requires_and_validates_the_authorization_code(): void
@@ -168,5 +242,16 @@ class AuthenticationTest extends TestCase
             ->assertDontSee('cualquier-codigo');
 
         $this->assertDatabaseCount('usuarios', 0);
+    }
+
+    private function createUser(string $roleName, string $correo): User
+    {
+        return User::query()->create([
+            'nombre' => 'Usuario de prueba',
+            'correo' => $correo,
+            'password' => 'una-clave-segura',
+            'rol_id' => Rol::query()->where('nombre', $roleName)->value('id'),
+            'estado' => true,
+        ]);
     }
 }

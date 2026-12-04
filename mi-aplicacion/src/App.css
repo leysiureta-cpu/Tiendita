@@ -141,6 +141,86 @@
   text-align: center;
 }
 
+.recovery-card {
+  text-align: center;
+}
+
+.recovery-description {
+  margin: -8px 0 22px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.recovery-password-hint {
+  margin: -5px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.auth-forgot-password {
+  margin-top: -7px;
+  text-align: right;
+}
+
+.auth-forgot-password a {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-forgot-password a:hover {
+  text-decoration: underline;
+}
+
+.auth-forgot-password a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.login-identification-note {
+  margin: -8px 0 20px;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.remember-me-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.remember-me-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+}
+
+.login-change-email {
+  margin-top: 15px;
+  border: 0;
+  padding: 5px;
+  color: var(--color-primary);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-change-email:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--color-focus-ring);
+}
+
 .register-card {
   width: min(100% - 40px, 520px);
   padding: 27px 34px 24px;
@@ -3209,6 +3289,62 @@ a.summary-card:focus-visible {
   text-align: left;
 }
 
+.profile-password-section {
+  margin-top: 23px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 20px;
+  text-align: left;
+}
+
+.profile-password-section h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.profile-password-section p {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.profile-password-form {
+  display: grid;
+  gap: 13px;
+  margin-top: 15px;
+}
+
+.profile-password-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-password-form input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  padding: 0 12px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.profile-password-form input:focus {
+  border-color: var(--color-primary);
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.profile-password-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+}
+
 .category-editor-form,
 .user-editor-form {
   max-width: 760px;
@@ -4821,10 +4957,17 @@ html[data-theme='dark'] .inventory-movement-type.salida {
   min-width: 0;
   align-items: center;
   gap: 9px;
+  border-radius: 8px;
+  text-decoration: none;
 }
 
 .sidebar-account-identity strong {
   min-width: 0;
+}
+
+.sidebar-account-identity:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
 }
 
 .sidebar-account-avatar {

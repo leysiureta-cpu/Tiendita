@@ -118,13 +118,32 @@ export async function registerUser({
   })
 }
 
-export async function loginUser(email, password) {
+export async function loginUser(email, password, remember = false) {
   const response = await request('/api/login', {
     method: 'POST',
-    body: { correo: email, password },
+    body: { correo: email, password, remember },
   })
 
   return response.user
+}
+
+export async function requestPasswordReset(email) {
+  return request('/api/password/forgot', {
+    method: 'POST',
+    body: { correo: email },
+  })
+}
+
+export async function resetPassword({ email, token, password, confirmPassword }) {
+  return request('/api/password/reset', {
+    method: 'POST',
+    body: {
+      correo: email,
+      token,
+      password,
+      password_confirmation: confirmPassword,
+    },
+  })
 }
 
 export async function getCurrentUser() {
@@ -158,6 +177,17 @@ export async function updateUserProfile(username) {
   })
 
   return response.user
+}
+
+export async function changeOwnPassword({ currentPassword, password, confirmPassword }) {
+  return request('/api/profile/password', {
+    method: 'PATCH',
+    body: {
+      current_password: currentPassword,
+      password,
+      password_confirmation: confirmPassword,
+    },
+  })
 }
 
 export async function updateAccountPreferences(preferences, photoDataUrl = null) {

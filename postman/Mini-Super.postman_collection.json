@@ -1,0 +1,535 @@
+{
+  "info": {
+    "_postman_id": "9ef9c30a-644b-4b6d-a16d-4c62a5e20668",
+    "name": "Mini Súper API",
+    "description": "Colección para las 40 rutas de negocio. Usa sesión Sanctum por cookie y CSRF; no usa Bearer token. Ejecuta primero Autenticación > Preparar cookie CSRF y luego Iniciar sesión. Sustituye IDs y datos de prueba antes de ejecutar escrituras.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.add({ key: 'Accept', value: 'application/json' });",
+          "pm.request.headers.add({ key: 'Origin', value: pm.environment.get('frontendOrigin') || 'http://localhost:5173' });",
+          "if (!['GET', 'HEAD', 'OPTIONS'].includes(pm.request.method)) {",
+          "  const xsrfToken = pm.environment.get('xsrfToken');",
+          "  if (!xsrfToken) { throw new Error('Primero ejecuta Autenticación > Preparar cookie CSRF.'); }",
+          "  pm.request.headers.add({ key: 'X-XSRF-TOKEN', value: xsrfToken });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación y recuperación",
+      "item": [
+        {
+          "name": "Preparar cookie CSRF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sanctum/csrf-cookie"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const encodedToken = pm.cookies.get('XSRF-TOKEN');",
+                  "if (!encodedToken) { throw new Error('No se encontró la cookie XSRF-TOKEN; verifica cookies, host y CORS.'); }",
+                  "pm.environment.set('xsrfToken', decodeURIComponent(encodedToken));",
+                  "pm.test('Cookie CSRF preparada', function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar Cajero",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana López\",\n  \"correo\": \"ana@example.com\",\n  \"password\": \"PruebaSegura1!\",\n  \"password_confirmation\": \"PruebaSegura1!\",\n  \"account_type\": \"employee\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/register"
+          }
+        },
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"remember\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/login"
+          }
+        },
+        {
+          "name": "Solicitar recuperación",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/password/forgot"
+          }
+        },
+        {
+          "name": "Restablecer contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{email}}\",\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/password/reset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil y preferencias",
+      "item": [
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/logout"
+          }
+        },
+        {
+          "name": "Usuario actual",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/user"
+          }
+        },
+        {
+          "name": "Actualizar nombre propio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Ana López\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/profile"
+          }
+        },
+        {
+          "name": "Cambiar contraseña propia",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{password}}\",\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/profile/password"
+          }
+        },
+        {
+          "name": "Actualizar preferencias",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"light\",\n  \"palette\": \"red\",\n  \"photoCrop\": { \"x\": 0, \"y\": 0, \"zoom\": 1 }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/profile/preferences"
+          }
+        },
+        {
+          "name": "Actualizar preferencias y foto",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "theme", "value": "light", "type": "text" },
+                { "key": "palette", "value": "red", "type": "text" },
+                { "key": "photoCrop", "value": "{\"x\":0,\"y\":0,\"zoom\":1}", "type": "text" },
+                { "key": "photo", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/profile/preferences"
+          }
+        },
+        {
+          "name": "Eliminar foto de perfil",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/profile/photo"
+          }
+        },
+        {
+          "name": "Contar usuarios (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard, catálogo e inventario",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard"
+          }
+        },
+        {
+          "name": "Listar productos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?search={{search}}"
+          }
+        },
+        {
+          "name": "Crear producto (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Leche entera\",\n  \"categoryId\": {{categoryId}},\n  \"price\": 25.5,\n  \"stock\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "Actualizar producto (Administrador)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Leche entera\",\n  \"categoryId\": {{categoryId}},\n  \"price\": 25.5,\n  \"stock\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Eliminar producto (Administrador)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Listar categorías",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Crear categoría (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lácteos\",\n  \"description\": \"Productos refrigerados\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Actualizar categoría (Administrador)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lácteos\",\n  \"description\": \"Productos refrigerados\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Eliminar categoría (Administrador)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Consultar inventario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory"
+          }
+        },
+        {
+          "name": "Consultar movimientos (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/movements?page=1&perPage=15"
+          }
+        },
+        {
+          "name": "Crear movimiento (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operationId\": \"{{$guid}}\",\n  \"productId\": {{productId}},\n  \"type\": \"entrada\",\n  \"quantity\": 5,\n  \"reason\": \"Reposición de prueba\",\n  \"movementAt\": \"2026-01-15T10:30:00-07:00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/inventory/movements"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ventas y reportes",
+      "item": [
+        {
+          "name": "Listar ventas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/sales"
+          }
+        },
+        {
+          "name": "Crear venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operationId\": \"{{$guid}}\",\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 2 }\n  ],\n  \"discount\": 0,\n  \"paymentMethod\": \"efectivo\",\n  \"amountReceived\": 60\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/sales"
+          }
+        },
+        {
+          "name": "Consultar venta por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/sales/{{saleId}}"
+          }
+        },
+        {
+          "name": "Reporte de ventas (Administrador)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/sales?start_date={{startDate}}&end_date={{endDate}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Configuración de tienda",
+      "item": [
+        {
+          "name": "Consultar configuración",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/store-settings"
+          }
+        },
+        {
+          "name": "Actualizar configuración (Administrador)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "storeName", "value": "Mini Súper", "type": "text" },
+                { "key": "address", "value": "Calle de prueba 123", "type": "text" },
+                { "key": "phone", "value": "5551234567", "type": "text" },
+                { "key": "email", "value": "tienda@example.com", "type": "text" },
+                { "key": "ticketMessage", "value": "Gracias por su compra", "type": "text" },
+                { "key": "latitude", "value": "", "type": "text" },
+                { "key": "longitude", "value": "", "type": "text" },
+                { "key": "logo", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/store-settings"
+          }
+        },
+        {
+          "name": "Buscar dirección por coordenadas (Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.4326,\n  \"longitude\": -99.1332\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/store-settings/reverse-geocode"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios y empleados (Administrador)",
+      "item": [
+        {
+          "name": "Listar roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/roles"
+          }
+        },
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Crear usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana López\",\n  \"email\": \"ana@example.com\",\n  \"password\": \"PruebaSegura1!\",\n  \"password_confirmation\": \"PruebaSegura1!\",\n  \"roleId\": 2,\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Actualizar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana López\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Buscar empleados",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/employees?search={{search}}"
+          }
+        },
+        {
+          "name": "Crear empleado Cajero",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Luis Pérez\",\n  \"email\": \"luis@example.com\",\n  \"password\": \"PruebaSegura1!\",\n  \"password_confirmation\": \"PruebaSegura1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/employees"
+          }
+        },
+        {
+          "name": "Consultar empleado",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Actualizar empleado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Luis Pérez\",\n  \"active\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Restablecer contraseña de empleado",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NuevaPrueba1!\",\n  \"password_confirmation\": \"NuevaPrueba1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}/password"
+          }
+        }
+      ]
+    }
+  ]
+}

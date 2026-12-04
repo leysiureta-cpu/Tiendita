@@ -7,6 +7,7 @@ import {
 import { applyAppearance } from '../utils/appearance.js'
 import {
   getCurrentUser,
+  changeOwnPassword,
   loginUser,
   logoutUser,
   removeProfilePhoto,
@@ -100,8 +101,8 @@ function AuthProvider({ children }) {
     return registerUser(details)
   }, [])
 
-  const login = useCallback(async (email, password) => {
-    const authenticatedUser = await loginUser(email, password)
+  const login = useCallback(async (email, password, remember = false) => {
+    const authenticatedUser = await loginUser(email, password, remember)
     setAuthError('')
     await hydrateAuthenticatedUser(authenticatedUser)
   }, [hydrateAuthenticatedUser])
@@ -153,6 +154,11 @@ function AuthProvider({ children }) {
     return updatedUser
   }, [user])
 
+  const changePassword = useCallback(async (details) => {
+    if (!user) throw new Error('Inicia sesión para cambiar tu contraseña.')
+    return changeOwnPassword(details)
+  }, [user])
+
   const value = useMemo(
     () => ({
       user,
@@ -165,6 +171,7 @@ function AuthProvider({ children }) {
       saveProfilePhoto,
       deleteProfilePhoto,
       updateProfile,
+      changePassword,
     }),
     [
       user,
@@ -177,6 +184,7 @@ function AuthProvider({ children }) {
       saveProfilePhoto,
       deleteProfilePhoto,
       updateProfile,
+      changePassword,
     ],
   )
 

@@ -1,4 +1,15 @@
-import { Camera, ImagePlus, LogOut, Mail, ShieldCheck, Trash2, UserRound } from 'lucide-react'
+import {
+  CalendarDays,
+  Camera,
+  CheckCircle2,
+  ImagePlus,
+  KeyRound,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
@@ -12,6 +23,7 @@ const ACCEPTED_PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 function ProfilePage() {
   const {
     authError,
+    changePassword,
     deleteProfilePhoto,
     logout,
     saveProfilePhoto,
@@ -20,10 +32,44 @@ function ProfilePage() {
   } = useAuth()
   const fileInputRef = useRef(null)
   const [profileName, setProfileName] = useState(user.username)
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    password: '',
+    confirmPassword: '',
+  })
   const [isSavingName, setIsSavingName] = useState(false)
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const registeredAt = user.registeredAt
+    ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date(user.registeredAt))
+    : 'No disponible'
+
+  async function handleChangePassword(event) {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      setError('Las contraseñas nuevas no coinciden.')
+      return
+    }
+
+    setIsChangingPassword(true)
+    try {
+      await changePassword(passwordForm)
+      setPasswordForm({ currentPassword: '', password: '', confirmPassword: '' })
+      setNotice('La contraseña se cambió correctamente.')
+    } catch (changeError) {
+      setError(
+        changeError instanceof Error
+          ? changeError.message
+          : 'No se pudo cambiar la contraseña. Verifica los datos e inténtalo nuevamente.',
+      )
+    } finally {
+      setIsChangingPassword(false)
+    }
+  }
 
   async function handleSaveName(event) {
     event.preventDefault()
@@ -88,7 +134,7 @@ function ProfilePage() {
       <header className="products-page-heading">
         <div>
           <p className="products-eyebrow">CUENTA</p>
-          <h1>Perfil de usuario</h1>
+          <h1>Mi cuenta</h1>
         </div>
       </header>
 
@@ -102,7 +148,7 @@ function ProfilePage() {
         <p className="profile-role">{getRoleLabel(user)}</p>
         <form className="profile-name-editor" onSubmit={handleSaveName}>
           <label>
-            Nombre de usuario
+            Nombre completo
             <input
               maxLength={255}
               onChange={(event) => setProfileName(event.target.value)}
@@ -150,7 +196,7 @@ function ProfilePage() {
           <div>
             <dt>
               <UserRound size={17} aria-hidden="true" />
-              Nombre de usuario
+              Nombre completo
             </dt>
             <dd>{user.username}</dd>
           </div>
@@ -168,7 +214,78 @@ function ProfilePage() {
             </dt>
             <dd>{getRoleLabel(user)}</dd>
           </div>
+          <div>
+            <dt>
+              <CheckCircle2 size={17} aria-hidden="true" />
+              Estado de la cuenta
+            </dt>
+            <dd>{user.active ? 'Activa' : 'Inactiva'}</dd>
+          </div>
+          <div>
+            <dt>
+              <CalendarDays size={17} aria-hidden="true" />
+              Fecha de registro
+            </dt>
+            <dd>{registeredAt}</dd>
+          </div>
         </dl>
+        <section className="profile-password-section">
+          <div>
+            <h3>Cambiar contraseña</h3>
+            <p>Confirma tu contraseña actual y elige una nueva.</p>
+          </div>
+          <form className="profile-password-form" onSubmit={handleChangePassword}>
+            <label>
+              Contraseña actual
+              <input
+                autoComplete="current-password"
+                minLength={8}
+                onChange={(event) => {
+                  setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
+                  setNotice('')
+                  setError('')
+                }}
+                required
+                type="password"
+                value={passwordForm.currentPassword}
+              />
+            </label>
+            <label>
+              Nueva contraseña
+              <input
+                autoComplete="new-password"
+                minLength={8}
+                onChange={(event) => {
+                  setPasswordForm((current) => ({ ...current, password: event.target.value }))
+                  setNotice('')
+                  setError('')
+                }}
+                required
+                type="password"
+                value={passwordForm.password}
+              />
+            </label>
+            <label>
+              Confirmar nueva contraseña
+              <input
+                autoComplete="new-password"
+                minLength={8}
+                onChange={(event) => {
+                  setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))
+                  setNotice('')
+                  setError('')
+                }}
+                required
+                type="password"
+                value={passwordForm.confirmPassword}
+              />
+            </label>
+            <button className="primary-button" disabled={isChangingPassword} type="submit">
+              <KeyRound size={16} aria-hidden="true" />
+              {isChangingPassword ? 'Actualizando…' : 'Actualizar contraseña'}
+            </button>
+          </form>
+        </section>
         <div className="profile-actions">
           <Link className="secondary-button" to="/dashboard">
             Volver al panel
